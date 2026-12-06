@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloud Based Fleet Management GPS Tracking</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d2147">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FYP Tracker">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f1f5fb;--card:#fff;--card2:#f6f8fc;--ink:#0f1b2d;--mut:#5b6c82;--line:#dbe4f0;--hero:#0b1d3a;
+--blue:#2563eb;--orange:#ea6a12;--cyan:#0891b2;--violet:#7c3aed;--green:#059669;--amber:#d97706;--red:#dc2626}
+[data-theme=dark]{--bg:#0a1120;--card:#121c31;--card2:#0e1729;--ink:#e8eef8;--mut:#8ea3bf;--line:#23314b;--hero:#0d2147;
+--blue:#5b9cff;--orange:#ff9a4d;--cyan:#38d6f0;--violet:#b197fc;--green:#3ddc97;--amber:#ffc447;--red:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+.hero{background:var(--hero);color:#fff;border-bottom:4px solid var(--blue)}
+.hero-in{max-width:1320px;margin:0 auto;padding:22px 28px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:16px;align-items:center}
+.logo{width:56px;height:56px;border-radius:16px;background:var(--blue);display:grid;place-items:center;color:#fff;flex:none}
+.logo svg{width:30px;height:30px}
+.hero h1{margin:0;font-size:clamp(1.4rem,2.6vw,2.15rem);font-weight:800;line-height:1.15}
+.hero .sub{margin:3px 0 0;opacity:.8}
+.hero .team{margin:2px 0 0;font-size:.82rem;opacity:.65}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{padding:6px 14px;border-radius:99px;font-size:.84rem;font-weight:600;background:#ffffff1f;color:#fff}
+.pill.live{background:var(--green);color:#04251a}.pill.off{background:#64748b}
+.btn{border:1px solid #ffffff44;background:transparent;color:#fff;border-radius:10px;padding:6px 12px;font:600 .84rem Inter,sans-serif;cursor:pointer}
+.btn:hover{background:#ffffff1f}
+main{max-width:1320px;margin:0 auto;padding:6px 28px 40px}
+h2.sec{display:flex;align-items:center;gap:10px;font-size:1.2rem;font-weight:700;margin:30px 0 14px}
+h2.sec::before{content:"";width:5px;height:22px;border-radius:3px;background:var(--blue)}
+#err{display:none;background:var(--red);color:#fff;padding:10px 16px;border-radius:10px;margin-top:16px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center}
+.ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);flex:none}
+.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kpi .l{color:var(--mut);font-size:.82rem;font-weight:500}
+.kpi .v{font-size:1.85rem;font-weight:800;line-height:1.1;color:var(--c)}
+.kpi .v small{font-size:.85rem;font-weight:600;color:var(--mut);margin-left:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h3{font-size:1rem;margin:0 0 12px;font-weight:700}
+.row2{display:grid;grid-template-columns:2.1fr 1fr;gap:18px}
+.stack{display:grid;gap:18px;align-content:start}
+#status{border-radius:16px;padding:22px;color:#fff;background:var(--green)}
+#status.WARNING{background:var(--amber);color:#2b1a00}#status.ALERT{background:var(--red)}
+#status .s{font-size:1.8rem;font-weight:800}#status .r{opacity:.92;min-height:1.4em}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini div{background:var(--card2);border-radius:12px;padding:10px 12px}
+.mini b{display:block;font-size:1.15rem}.mini span{color:var(--mut);font-size:.78rem}
+#mapwrap{position:relative}#map{height:470px;border-radius:12px;z-index:0}
+#nogps{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:26px;background:#0b1d3acc;color:#fff;border-radius:12px;z-index:500;font-weight:600}
+.follow{font-size:.84rem;color:var(--mut);float:right;font-weight:500}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.chart{height:250px}
+.al-list{display:grid;gap:8px;max-height:300px;overflow:auto}
+.al{border-left:5px solid var(--red);background:var(--card2);border-radius:10px;padding:9px 13px;font-size:.88rem}
+.al.WARNING{border-color:var(--amber)}.al b{display:block}.empty{color:var(--mut)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:700px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600;background:var(--card2)}
+.b{padding:2px 11px;border-radius:99px;font-weight:700;font-size:.76rem;color:#04251a;background:var(--green)}
+.b.WARNING{background:var(--amber);color:#2b1a00}.b.ALERT{background:var(--red);color:#fff}
+.tbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tbar .btn{color:var(--ink);border-color:var(--line)}.tbar .btn:hover{background:var(--card2)}
+footer{max-width:1320px;margin:0 auto;padding:0 28px 30px;color:var(--mut);font-size:.82rem}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:24px;width:min(480px,92vw)}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 6px}dialog p{color:var(--mut);margin:0 0 14px;font-size:.88rem}
+dialog label{display:block;font-weight:600;font-size:.85rem;margin:10px 0 4px}
+dialog input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit}
+dialog .go{margin-top:16px;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:700 .95rem Inter,sans-serif;cursor:pointer}
+@media(max-width:960px){.row2,.grid2{grid-template-columns:1fr}#map{height:360px}.hero-in,main,footer{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<div class="hero"><div class="hero-in">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
+    <div>
+      <h1>Cloud Based Fleet Management GPS Tracking</h1>
+      <p class="sub">Final Year Project, Department of Information Technology, University of Sargodha</p>
+      <p class="team">Supervisor: Waseem Ahmad. Team: Kinza Mukhtar, Malaika Ijaz, Malika Zahra</p>
+    </div>
+  </div>
+  <div class="ctl"><span class="pill" id="dev">Device: --</span><span class="pill off" id="live">Connecting</span><span class="pill" id="upd">No data yet</span>
+    <button class="btn" id="bTheme">Light mode</button><button class="btn" id="bSet">Settings</button></div>
+</div></div>
+<main>
+  <div id="err"></div>
+  <h2 class="sec">Live overview</h2>
+  <section class="kpis" id="kpis"></section>
+
+  <h2 class="sec">Live location and vehicle status</h2>
+  <section class="row2">
+    <div class="card"><h3>Vehicle map <label class="follow"><input type="checkbox" id="follow" checked> Follow vehicle</label></h3>
+      <div id="mapwrap"><div id="map"></div><div id="nogps">No GPS fix yet. Take the device outside with the antenna facing the sky.</div></div></div>
+    <div class="stack">
+      <div id="status"><div class="s" id="s-text">Waiting</div><div class="r" id="s-reason">No readings received yet</div></div>
+      <div class="card"><h3>Trip summary</h3><div class="mini">
+        <div><b id="m-dist">--</b><span>Distance travelled</span></div><div><b id="m-max">--</b><span>Top speed</span></div>
+        <div><b id="m-avg">--</b><span>Average temperature</span></div><div><b id="m-n">--</b><span>Readings loaded</span></div>
+        <div><b id="m-lat">--</b><span>Latitude</span></div><div><b id="m-lng">--</b><span>Longitude</span></div></div></div>
+    </div>
+  </section>
+
+  <h2 class="sec">Sensor analytics</h2>
+  <section class="grid2">
+    <div class="card"><h3>Temperature (°C)</h3><div class="chart"><canvas id="c-temp"></canvas></div></div>
+    <div class="card"><h3>Humidity (%)</h3><div class="chart"><canvas id="c-hum"></canvas></div></div>
+    <div class="card"><h3>Impact force (g)</h3><div class="chart"><canvas id="c-g"></canvas></div></div>
+    <div class="card"><h3>Speed (km/h)</h3><div class="chart"><canvas id="c-spd"></canvas></div></div>
+  </section>
+
+  <h2 class="sec">AI insights</h2>
+  <section class="grid2">
+    <div class="card"><h3>Driver behaviour score</h3>
+      <div class="chart" style="position:relative"><canvas id="c-score"></canvas><div id="scoreNum" style="position:absolute;inset:0;display:grid;place-items:center;font-size:2.6rem;font-weight:800;pointer-events:none">--</div></div>
+      <p id="aiSum" class="empty" style="text-align:center;margin:8px 0 0">No AI result yet. Run ai_analysis.py to generate the first one.</p></div>
+    <div class="card"><h3>Unusual events found by the AI model</h3><div class="al-list" id="aiEv"><div class="empty">No AI result yet.</div></div></div>
+  </section>
+
+  <h2 class="sec">Alerts and events</h2>
+  <section class="row2">
+    <div class="card"><h3>Recent alerts</h3><div class="al-list" id="alerts"><div class="empty">No alerts. All readings are normal.</div></div></div>
+    <div class="card"><h3>Status distribution</h3><div class="chart"><canvas id="c-pie"></canvas></div></div>
+  </section>
+
+  <h2 class="sec">Data log</h2>
+  <section class="card"><div class="tbar"><h3 style="margin:0">Latest readings</h3><button class="btn" id="bCsv">Download CSV</button></div>
+    <div class="tw"><table><thead><tr><th>Time</th><th>Status</th><th>Speed</th><th>Temp</th><th>Humidity</th><th>Impact (g)</th><th>Sats</th><th>Latitude</th><th>Longitude</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+<footer>Data refreshes every 3 seconds from the cloud database. Warning above 35 °C, alert above 40 °C or impact above 1.8 g. GPS speeds below 2 km/h are shown as 0 to remove standstill noise.</footer>
+
+<dialog id="dlg">
+  <h3>Connect to your database</h3>
+  <p>Enter your Supabase details once. They are saved only in this browser.</p>
+  <label for="iUrl">Project URL</label><input id="iUrl" placeholder="https://xxxx.supabase.co" autocomplete="off">
+  <label for="iKey">Publishable key</label><input id="iKey" placeholder="sb_publishable_..." autocomplete="off">
+  <button class="go" id="bSave">Save and connect</button>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const POLL_MS = 3000, ROWS = 150, OFFLINE_MS = 20000;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sp = v => (v === null || v === undefined) ? null : (v < 2 ? 0 : v);
+const fmt = (v, d) => (v === null || v === undefined) ? "--" : Number(v).toFixed(d);
+const tm = s => new Date(s).toLocaleTimeString();
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem("fyp_cfg")) || {}; } catch (e) {}
+let lastTs = 0, lastRows = [], firstFix = true;
+
+const IC = {
+  speed: '<path d="M4 18a8 8 0 1116 0"/><path d="M12 18l4-5"/>',
+  temp: '<path d="M14 14.8V5a2 2 0 10-4 0v9.8a4 4 0 104 0z"/>',
+  hum: '<path d="M12 3s6 6.5 6 11a6 6 0 11-12 0c0-4.5 6-11 6-11z"/>',
+  g: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  sat: '<circle cx="12" cy="12" r="2"/><path d="M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9"/>'
+};
+[["speed","Speed","km/h","--blue","speed"],["temp","Temperature","°C","--orange","temp"],["hum","Humidity","%","--cyan","hum"],
+ ["g","Impact force","g","--violet","g"],["sat","GPS satellites","","--green","sat"]].forEach(k => {
+  $("kpis").insertAdjacentHTML("beforeend",
+    '<div class="kpi" style="--c:var(' + k[3] + ')"><div class="ic"><svg viewBox="0 0 24 24">' + IC[k[4]] + '</svg></div><div><div class="l">' + k[1] +
+    '</div><div class="v" id="k-' + k[0] + '">--<small>' + k[2] + '</small></div></div></div>');
+});
+
+// ---- Map ----
+const map = L.map("map").setView([32.074, 72.686], 14);
+const esri = p => "https://server.arcgisonline.com/ArcGIS/rest/services/" + p + "/MapServer/tile/{z}/{y}/{x}";
+const tiles = {
+  Street: L.tileLayer(esri("World_Street_Map"), {maxNativeZoom: 18, maxZoom: 19, attribution: "Tiles © Esri"}),
+  Dark: L.tileLayer(esri("Canvas/World_Dark_Gray_Base"), {maxNativeZoom: 16, maxZoom: 19, attribution: "Tiles © Esri"}),
+  Satellite: L.layerGroup([
+    L.tileLayer(esri("World_Imagery"), {maxNativeZoom: 17, maxZoom: 19, attribution: "Tiles © Esri"}),
+    L.tileLayer(esri("Reference/World_Boundaries_and_Places"), {maxNativeZoom: 17, maxZoom: 19})])
+};
+let curBase = "Dark";
+L.control.layers(tiles, null, {collapsed: false}).addTo(map);
+map.on("baselayerchange", e => { curBase = e.name; });
+const route = L.polyline([], {color: "#5b9cff", weight: 5, opacity: .9}).addTo(map);
+const dot = L.circleMarker([0, 0], {radius: 11, color: "#fff", weight: 3, fillOpacity: 1, fillColor: "#3ddc97"});
+
+// ---- Charts ----
+function line(id, color, label, extra) {
+  const sets = [{label, data: [], borderColor: color, backgroundColor: color + "33", fill: true, borderWidth: 2.5, pointRadius: 0, tension: .35}];
+  (extra || []).forEach(e => sets.push({label: e[0], data: [], borderColor: e[1], borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false}));
+  return new Chart($(id), {type: "line", data: {labels: [], datasets: sets},
+    options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      plugins: {legend: {display: sets.length > 1, labels: {boxWidth: 12}}}, scales: {x: {ticks: {maxTicksLimit: 6}, grid: {display: false}}, y: {grid: {color: "#8ea3bf22"}}}}});
+}
+const cT = line("c-temp", "#ff9a4d", "Temperature", [["Warning 35 °C", "#ffc447"], ["Alert 40 °C", "#ff6b6b"]]);
+const cH = line("c-hum", "#38d6f0", "Humidity");
+const cG = line("c-g", "#b197fc", "Impact force", [["Impact limit 1.8 g", "#ff6b6b"]]);
+const cS = line("c-spd", "#5b9cff", "Speed");
+const cP = new Chart($("c-pie"), {type: "doughnut", data: {labels: ["OK", "Warning", "Alert"], datasets: [{data: [0, 0, 0], backgroundColor: ["#3ddc97", "#ffc447", "#ff6b6b"], borderWidth: 0}]},
+  options: {animation: false, maintainAspectRatio: false, cutout: "62%", plugins: {legend: {position: "bottom"}}}});
+const cSc = new Chart($("c-score"), {type: "doughnut", data: {labels: ["Score", "Lost"], datasets: [{data: [0, 100], backgroundColor: ["#3ddc97", "#8ea3bf33"], borderWidth: 0}]},
+  options: {animation: false, maintainAspectRatio: false, cutout: "78%", rotation: -90, circumference: 180, plugins: {legend: {display: false}, tooltip: {enabled: false}}}});
+const charts = [cT, cH, cG, cS, cP, cSc];
+
+function theme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  $("bTheme").textContent = t === "dark" ? "Light mode" : "Dark mode";
+  try { localStorage.setItem("fyp_theme", t); } catch (e) {}
+  Chart.defaults.color = css("--mut");
+  charts.forEach(c => c.update("none"));
+  if (curBase !== "Satellite") {
+    Object.values(tiles).forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
+    curBase = t === "dark" ? "Dark" : "Street"; tiles[curBase].addTo(map);
+  }
+}
+$("bTheme").onclick = () => theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+let saved = "dark"; try { saved = localStorage.getItem("fyp_theme") || "dark"; } catch (e) {}
+theme(saved);
+
+// ---- Settings dialog ----
+function openSet() { $("iUrl").value = cfg.url || ""; $("iKey").value = cfg.key || ""; $("dlg").showModal(); }
+$("bSet").onclick = openSet;
+$("bSave").onclick = () => {
+  cfg = {url: $("iUrl").value.trim().replace(/\/+$/, ""), key: $("iKey").value.trim()};
+  try { localStorage.setItem("fyp_cfg", JSON.stringify(cfg)); } catch (e) {}
+  $("dlg").close(); tick();
+};
+
+// ---- Data ----
+async function load() {
+  const h = {apikey: cfg.key};
+  if (cfg.key.startsWith("eyJ")) h.Authorization = "Bearer " + cfg.key;
+  const r = await fetch(cfg.url + "/rest/v1/readings?select=*&order=created_at.desc&limit=" + ROWS, {headers: h});
+  if (!r.ok) throw new Error("database replied " + r.status);
+  return r.json();
+}
+function km(a, b) {
+  const R = 6371, t = x => x * Math.PI / 180, dLa = t(b[0] - a[0]), dLo = t(b[1] - a[1]);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function draw(rows) {
+  lastRows = rows;
+  if (!rows.length) return;
+  const last = rows[0], chrono = rows.slice().reverse();
+  lastTs = new Date(last.created_at).getTime();
+  const st = last.status || "OK", col = {OK: "#3ddc97", WARNING: "#ffc447", ALERT: "#ff6b6b"};
+
+  $("dev").textContent = "Device: " + last.device_id;
+  $("k-speed").innerHTML = fmt(sp(last.speed), 1) + "<small>km/h</small>";
+  $("k-temp").innerHTML = fmt(last.temp, 1) + "<small>°C</small>";
+  $("k-hum").innerHTML = fmt(last.humidity, 0) + "<small>%</small>";
+  $("k-g").innerHTML = fmt(last.g, 2) + "<small>g</small>";
+  $("k-sat").textContent = last.sats ?? "--";
+
+  $("status").className = st;
+  $("s-text").textContent = st === "OK" ? "All systems normal" : st === "WARNING" ? "Warning" : "Alert";
+  $("s-reason").textContent = last.reason || (st === "OK" ? "Every sensor is within its safe range" : "");
+
+  const pts = chrono.filter(x => x.lat !== null && x.lng !== null);
+  const ll = pts.map(x => [x.lat, x.lng]);
+  let dist = 0; for (let i = 1; i < pts.length; i++) if (sp(pts[i].speed) > 0) dist += km([pts[i - 1].lat, pts[i - 1].lng], [pts[i].lat, pts[i].lng]);
+  const spd = chrono.map(x => sp(x.speed)).filter(v => v !== null), tmp = chrono.map(x => x.temp).filter(v => v !== null);
+  $("m-dist").textContent = ll.length > 1 && dist > 0 ? (dist < 1 ? Math.round(dist * 1000) + " m" : dist.toFixed(2) + " km") : "--";
+  $("m-max").textContent = spd.length ? Math.max(...spd).toFixed(1) + " km/h" : "--";
+  $("m-avg").textContent = tmp.length ? (tmp.reduce((a, b) => a + b, 0) / tmp.length).toFixed(1) + " °C" : "--";
+  $("m-n").textContent = rows.length;
+  $("m-lat").textContent = pts.length ? fmt(pts[pts.length - 1].lat, 5) : "--";
+  $("m-lng").textContent = pts.length ? fmt(pts[pts.length - 1].lng, 5) : "--";
+
+  $("nogps").style.display = ll.length ? "none" : "flex";
+  if (ll.length) {
+    route.setLatLngs(pts.filter((x, i) => sp(x.speed) > 0 || i === pts.length - 1).map(x => [x.lat, x.lng]));
+    const p = ll[ll.length - 1];
+    dot.setLatLng(p).setStyle({fillColor: col[st] || col.OK});
+    if (!map.hasLayer(dot)) dot.addTo(map);
+    if (firstFix) { map.setView(p, 17); firstFix = false; } else if ($("follow").checked) map.panTo(p);
+  }
+
+  const lb = chrono.map(x => tm(x.created_at)), n = lb.length, fill = v => Array(n).fill(v);
+  const set = (c, arr) => { c.data.labels = lb; arr.forEach((d, i) => c.data.datasets[i].data = d); c.update("none"); };
+  set(cT, [chrono.map(x => x.temp), fill(35), fill(40)]);
+  set(cH, [chrono.map(x => x.humidity)]);
+  set(cG, [chrono.map(x => x.g), fill(1.8)]);
+  set(cS, [chrono.map(x => sp(x.speed))]);
+  cP.data.datasets[0].data = ["OK", "WARNING", "ALERT"].map(s => rows.filter(x => (x.status || "OK") === s).length); cP.update("none");
+
+  const al = rows.filter(x => x.status && x.status !== "OK").slice(0, 10);
+  $("alerts").innerHTML = al.length ? "" : '<div class="empty">No alerts. All readings are normal.</div>';
+  al.forEach(x => {
+    const d = document.createElement("div"); d.className = "al " + x.status;
+    const b = document.createElement("b"); b.textContent = (x.reason || x.status) + " (" + x.status + ")";
+    const t = document.createElement("span"); t.textContent = new Date(x.created_at).toLocaleString() + "  |  " + fmt(x.temp, 1) + " °C, " + fmt(x.g, 2) + " g";
+    d.append(b, t); $("alerts").appendChild(d);
+  });
+
+  $("rows").innerHTML = "";
+  rows.slice(0, 15).forEach(x => {
+    const tr = document.createElement("tr");
+    [tm(x.created_at), null, fmt(sp(x.speed), 1), fmt(x.temp, 1), fmt(x.humidity, 0), fmt(x.g, 2), x.sats ?? "--", fmt(x.lat, 6), fmt(x.lng, 6)].forEach((v, i) => {
+      const td = document.createElement("td");
+      if (i === 1) { const s = document.createElement("span"); s.className = "b " + (x.status || "OK"); s.textContent = x.status || "OK"; td.appendChild(s); } else td.textContent = v;
+      tr.appendChild(td);
+    });
+    $("rows").appendChild(tr);
+  });
+}
+
+function pills() {
+  if (!lastTs) return;
+  const age = Date.now() - lastTs, on = age < OFFLINE_MS;
+  $("live").textContent = on ? "Live" : "Offline"; $("live").className = "pill " + (on ? "live" : "off");
+  $("upd").textContent = "Last reading " + (age < 60000 ? Math.round(age / 1000) + " s ago" : new Date(lastTs).toLocaleString());
+}
+setInterval(pills, 1000);
+
+async function tick() {
+  if (!cfg.url || !cfg.key) { if (!$("dlg").open) openSet(); return; }
+  try { draw(await load()); $("err").style.display = "none"; pills(); }
+  catch (e) {
+    $("err").style.display = "block";
+    $("err").textContent = "Cannot read data: " + e.message + ". Open Settings and check the project URL, the key and your internet connection.";
+    $("live").textContent = "Offline"; $("live").className = "pill off";
+  }
+}
+
+$("bCsv").onclick = () => {
+  if (!lastRows.length) return;
+  const cols = ["created_at", "device_id", "status", "reason", "lat", "lng", "speed", "sats", "temp", "humidity", "g"];
+  const csv = [cols.join(",")].concat(lastRows.slice().reverse().map(r => cols.map(c => '"' + (r[c] ?? "") + '"').join(","))).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  a.download = "tracker_readings.csv"; a.click();
+};
+
+async function loadAI() {
+  if (!cfg.url || !cfg.key) return;
+  try {
+    const h = {apikey: cfg.key};
+    if (cfg.key.startsWith("eyJ")) h.Authorization = "Bearer " + cfg.key;
+    const r = await fetch(cfg.url + "/rest/v1/ai_insights?select=*&order=created_at.desc&limit=1", {headers: h});
+    if (!r.ok) return;
+    const a = (await r.json())[0];
+    if (!a) return;
+    const sc = a.driver_score, col = sc >= 80 ? "#3ddc97" : sc >= 50 ? "#ffc447" : "#ff6b6b";
+    cSc.data.datasets[0].data = [sc, 100 - sc]; cSc.data.datasets[0].backgroundColor = [col, "#8ea3bf33"]; cSc.update("none");
+    $("scoreNum").textContent = sc; $("scoreNum").style.color = col; $("scoreNum").style.alignItems = "end";
+    $("aiSum").textContent = a.analyzed + " readings analysed, " + a.anomalies + " flagged unusual. Last run: " + new Date(a.created_at).toLocaleString();
+    const ev = (a.details || []).slice().reverse();
+    $("aiEv").innerHTML = ev.length ? "" : '<div class="empty">The model found nothing unusual.</div>';
+    ev.forEach(d => {
+      const el = document.createElement("div"); el.className = "al WARNING";
+      const b = document.createElement("b"); b.textContent = d.reason;
+      const t = document.createElement("span");
+      t.textContent = new Date(d.time).toLocaleString() + "  |  " + fmt(d.temp, 1) + " °C, " + fmt(d.g, 2) + " g, " + fmt(d.speed, 1) + " km/h";
+      el.append(b, t); $("aiEv").appendChild(el);
+    });
+  } catch (e) {}
+}
+
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(() => {});
+tick(); setInterval(tick, POLL_MS);
+loadAI(); setInterval(loadAI, 15000);
+</script>
+</body>
+</html>
